@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Aroha — Gentle Medicine Reminders</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            alabaster: '#FAF9F6',
+            tealCare: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              200: '#99F6E4',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59',
+              900: '#134E4A',
+            },
+          },
+          boxShadow: {
+            soft: '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+            elevated: '0 10px 30px -5px rgba(15, 23, 42, 0.08)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Readable defaults for older eyes and small screens */
+    html { font-size: 17px; }
+    button, input, select, textarea { font: inherit; }
+    button { touch-action: manipulation; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }
+
+    :root {
+      color-scheme: light;
+    }
+    body {
+      background-color: #FAF9F6;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Gentle breathing & ripple animations for active listening/speaking */
+    @keyframes rippleTeal {
+      0% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.35); }
+      70% { box-shadow: 0 0 0 18px rgba(15, 118, 110, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0); }
+    }
+    .animate-ripple-teal {
+      animation: rippleTeal 1.6s infinite cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes rippleEmerald {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+      70% { box-shadow: 0 0 0 24px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .animate-ripple-emerald {
+      animation: rippleEmerald 1.4s infinite cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @keyframes gentleRing {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      20% { transform: scale(1.04) rotate(-5deg); }
+      40% { transform: scale(1.04) rotate(5deg); }
+      60% { transform: scale(1.04) rotate(-5deg); }
+      80% { transform: scale(1.04) rotate(5deg); }
+    }
+    .animate-ring {
+      animation: gentleRing 0.8s infinite ease-in-out;
+    }
+
+    @keyframes waveBar {
+      0%, 100% { height: 6px; }
+      50% { height: 20px; }
+    }
+    .wave-bar:nth-child(1) { animation: waveBar 0.9s infinite ease-in-out 0.0s; }
+    .wave-bar:nth-child(2) { animation: waveBar 0.9s infinite ease-in-out 0.15s; }
+    .wave-bar:nth-child(3) { animation: waveBar 0.9s infinite ease-in-out 0.3s; }
+    .wave-bar:nth-child(4) { animation: waveBar 0.9s infinite ease-in-out 0.45s; }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-tealCare-100 selection:text-tealCare-900">
+  <div id="app" class="max-w-2xl mx-auto px-4 sm:px-6 pt-5 pb-20">
+    <!-- App content rendered dynamically -->
+  </div>
+
+  <!-- Full-screen Incoming Call Escalation Overlay -->
+  <div id="call-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md text-white flex flex-col items-center justify-between p-8"
+       style="padding-top: calc(env(safe-area-inset-top, 0px) + 2.5rem); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 2.5rem);">
+    <div class="text-center space-y-1">
+      <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/30 text-rose-200 text-sm font-semibold uppercase tracking-wider">
+        Urgent Dose Escalation
+      </span>
+      <p id="call-ring-counter" class="text-slate-300 text-sm font-medium pt-2">Incoming voice call · Ring 1 of 2</p>
+    </div>
+
+    <div class="text-center max-w-md mx-auto">
+      <div class="relative mx-auto w-32 h-32 rounded-full bg-gradient-to-br from-rose-500 to-rose-700 flex items-center justify-center shadow-2xl animate-ring">
+        <div class="absolute inset-0 rounded-full border-2 border-rose-300/40 animate-ping"></div>
+        <svg class="w-14 h-14 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </svg>
+      </div>
+      <h2 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-6 text-white">Aroha</h2>
+      <p class="text-teal-300 text-sm font-medium mt-1">Simple medicine reminders for everyone</p>
+      <p id="call-prompt-text" class="text-lg sm:text-xl text-slate-200 font-medium mt-5 leading-relaxed bg-white/5 border border-white/10 rounded-2xl p-4"></p>
+    </div>
+
+    <div class="flex items-center gap-12">
+      <div class="flex flex-col items-center gap-2">
+        <button id="btn-call-decline" aria-label="Decline call"
+                class="w-20 h-20 rounded-full bg-rose-600 hover:bg-rose-500 active:scale-95 transition flex items-center justify-center shadow-lg shadow-rose-900/50">
+          <svg class="w-9 h-9 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/>
+            <line x1="22" y1="2" x2="2" y2="22"/>
+          </svg>
+        </button>
+        <span class="text-sm font-medium text-slate-400">Decline</span>
+      </div>
+
+      <div class="flex flex-col items-center gap-2">
+        <button id="btn-call-answer" aria-label="Answer call"
+                class="w-20 h-20 rounded-full bg-emerald-500 hover:bg-emerald-400 active:scale-95 transition flex items-center justify-center shadow-lg shadow-emerald-900/50 animate-ripple-emerald">
+          <svg class="w-9 h-9 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+          </svg>
+        </button>
+        <span class="text-sm font-medium text-emerald-300">Answer</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+         1. LOCALIZATION & VOICE DATA (7 Indian & English languages preserved)
+         ========================================================================= */
+      const LANGUAGES = {
+        hi: {
+          n: "हिन्दी",
+          e: "Hindi",
+          bcp: "hi-IN",
+          s: {
+            g: "नमस्ते, अभी {t} हुए हैं। क्या आपने नाश्ता कर लिया?",
+            y: "बहुत अच्छा। अब अपनी {p} लीजिए, और निगलने के बाद ‘हो गया’ बोलिए।",
+            n: "कोई बात नहीं। पहले नाश्ता कर लीजिए, 15 मिनट बाद दोबारा याद दिलाया जाएगा।",
+            d: "शाबाश! दवा ले ली, बहुत बढ़िया। अपना ध्यान रखिए।",
+            z: "थोड़ा शोर था। क्या आपने नाश्ता कर लिया? कृपया हाँ या नहीं बोलिए।",
+            z2: "थोड़ा शोर था। क्या आपने दवा ले ली? कृपया हाँ या नहीं बोलिए।",
+            w: "उठिए, दवा लेने का समय हो गया है!"
+          }
+        },
+        kn: {
+          n: "ಕನ್ನಡ",
+          e: "Kannada",
+          bcp: "kn-IN",
+          s: {
+            g: "ನಮಸ್ಕಾರ, ಈಗ {t}. ನೀವು ತಿಂಡಿ ತಿಂದಿದ್ದೀರಾ?",
+            y: "ಒಳ್ಳೆಯದು. ಈಗ ನಿಮ್ಮ {p} ತೆಗೆದುಕೊಳ್ಳಿ, ನುಂಗಿದ ಮೇಲೆ ‘ಆಯ್ತು’ ಎನ್ನಿ.",
+            n: "ಪರವಾಗಿಲ್ಲ. ಮೊದಲು ತಿಂಡಿ ತಿನ್ನಿ, 15 ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ನೆನಪಿಸುತ್ತೇನೆ.",
+            d: "ತುಂಬಾ ಚೆನ್ನಾಗಿದೆ! ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡಿರಿ. ಆರೋಗ್ಯ ನೋಡಿಕೊಳ್ಳಿ.",
+            z: "ಸ್ವಲ್ಪ ಗದ್ದಲ ಇತ್ತು. ನೀವು ತಿಂಡಿ ತಿಂದಿದ್ದೀರಾ? ದಯವಿಟ್ಟು ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎನ್ನಿ.",
+            z2: "ಸ್ವಲ್ಪ ಗದ್ದಲ ಇತ್ತು. ನೀವು ಮಾತ್ರೆ ತೆಗೆದುಕೊಂಡಿರಾ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎನ್ನಿ.",
+            w: "ಎದ್ದೇಳಿ, ಮಾತ್ರೆ ತೆಗೆದುಕೊಳ್ಳುವ ಸಮಯವಾಯಿತು!"
+          }
+        },
+        ta: {
+          n: "தமிழ்",
+          e: "Tamil",
+          bcp: "ta-IN",
+          s: {
+            g: "வணக்கம், இப்போது {t}. நீங்கள் காலை உணவு சாப்பிட்டீர்களா?",
+            y: "நல்லது. இப்போது உங்கள் {p} எடுத்துக்கொள்ளுங்கள், விழுங்கிய பிறகு ‘ஆச்சு’ என்று சொல்லுங்கள்.",
+            n: "பரவாயில்லை. முதலில் சாப்பிடுங்கள், 15 நிமிடம் கழித்து மீண்டும் நினைவூட்டுவேன்.",
+            d: "மிகவும் நன்று! மாத்திரை எடுத்துக்கொண்டீர்கள். உடம்பை பார்த்துக்கொள்ளுங்கள்.",
+            z: "கொஞ்சம் சத்தம் இருந்தது. நீங்கள் சாப்பிட்டீர்களா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+            z2: "கொஞ்சம் சத்தம் இருந்தது. மாத்திரை எடுத்துக்கொண்டீர்களா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+            w: "எழுந்திருங்கள், மாத்திரை எடுக்கும் நேரம் ஆகிவிட்டது!"
+          }
+        },
+        te: {
+          n: "తెలుగు",
+          e: "Telugu",
+          bcp: "te-IN",
+          s: {
+            g: "నమస్కారం, ఇప్పుడు {t}. మీరు టిఫిన్ తిన్నారా?",
+            y: "మంచిది. ఇప్పుడు మీ {p} వేసుకోండి, మింగాక ‘అయింది’ అని చెప్పండి.",
+            n: "పర్వాలేదు. ముందు టిఫిన్ తినండి, 15 నిమిషాల తర్వాత మళ్ళీ గుర్తు చేస్తాను.",
+            d: "చాలా బాగుంది! మాత్ర వేసుకున్నారు. జాగ్రత్తగా ఉండండి.",
+            z: "కొంచెం శబ్దం వచ్చింది. మీరు తిన్నారా? దయచేసి అవును లేదా కాదు అని చెప్పండి.",
+            z2: "కొంచెం శబ్దం వచ్చింది. మాత్ర వేసుకున్నారా? అవును లేదా కాదు అని చెప్పండి.",
+            w: "లేవండి, మాత్ర వేసుకునే సమయం అయింది!"
+          }
+        },
+        bn: {
+          n: "বাংলা",
+          e: "Bengali",
+          bcp: "bn-IN",
+          s: {
+            g: "নমস্কার, এখন {t}। আপনি কি সকালের খাবার খেয়েছেন?",
+            y: "ভালো। এখন আপনার {p} খেয়ে নিন, গিলে ফেললে ‘হয়েছে’ বলুন।",
+            n: "ঠিক আছে। আগে খেয়ে নিন, ১৫ মিনিট পরে আবার মনে করিয়ে দেব।",
+            d: "খুব ভালো! ওষুধ খেয়েছেন। নিজের যত্ন নেবেন।",
+            z: "একটু আওয়াজ ছিল। আপনি কি খেয়েছেন? দয়া করে হ্যাঁ বা না বলুন।",
+            z2: "একটু আওয়াজ ছিল। আপনি কি ওষুধ খেয়েছেন? হ্যাঁ বা না বলুন।",
+            w: "উঠুন, ওষুধ খাওয়ার সময় হয়েছে!"
+          }
+        },
+        mr: {
+          n: "मराठी",
+          e: "Marathi",
+          bcp: "mr-IN",
+          s: {
+            g: "नमस्कार, आता {t} झाले आहेत. तुम्ही नाश्ता केला का?",
+            y: "छान. आता तुमची {p} घ्या, आणि गिळल्यावर ‘झालं’ म्हणा.",
+            n: "काही हरकत नाही. आधी नाश्ता करा, मी १५ मिनिटांनी पुन्हा आठवण करून देईन.",
+            d: "शाबास! गोळी घेतली, खूप छान. काळजी घ्या.",
+            z: "थोडा आवाज होता. तुम्ही नाश्ता केला का? कृपया हो किंवा नाही म्हणा.",
+            z2: "थोडा आवाज होता. तुम्ही गोळी घेतली का? कृपया हो किंवा नाही म्हणा.",
+            w: "उठा, गोळी घेण्याची वेळ झाली आहे!"
+          }
+        },
+        en: {
+          n: "English",
+          e: "Indian English",
+          bcp: "en-IN",
+          s: {
+            g: "Namaste, it is {t}. Have you finished your breakfast yet?",
+            y: "Great. Please take your {p} now, and say ‘Done’ once you have swallowed it.",
+            n: "No problem. Eat your breakfast first. I will remind you again in 15 minutes.",
+            d: "Wonderful! Your dose is confirmed. Well done, take care.",
+            z: "I heard a little background noise. Did you say you already ate breakfast? Please say Yes or No.",
+            z2: "I heard a little background noise. Did you take the tablet? Please say Yes or No.",
+            w: "Wake up please, it is time for your medicine!"
+          }
+        }
+      };
+
+      const VOICES = [
+        { id: "f", name: "Warm Female Caregiver", desc: "Gentle & reassuring cadence", f: true, pitch: 1.12, rate: 0.9 },
+        { id: "m", name: "Calm Male Elder", desc: "Steady & clear tone", f: false, pitch: 0.78, rate: 0.86 }
+      ];
+
+      /* =========================================================================
+         2. MULTILINGUAL INTENT & MEDICINE NLP PARSER
+         ========================================================================= */
+      const REGEX_DONE = /\b(done|le liya|le li|liya|taken|swallowed|aayitu|aaytu|aachu|ayindi|hoyeche|jhala|zhala)\b|हो गया|ले लिया|ಆಯ್ತು|ಆಯಿತು|ஆச்சு|అయింది|হয়েছে|झालं|घेतली/;
+      const REGEX_NO = /\b(no|nope|nahi|nahin|nai|illa|illai|ledu|na|naa|nahee)\b|नहीं|नही|नाही|ಇಲ್ಲ|இல்லை|లేదు|না/;
+      const REGEX_YES = /\b(yes|yeah|yep|haan|han|ha|haa|haanji|ji|ok|okay|kha liya|kha li|khaliya|ate|eaten|finished|aamam|aam|avunu|howdu|haudu|hyan|hoy|ho|tindide|tindhe|sapten|saptachu)\b|हाँ|हां|हा|खा लिया|ಹೌದು|ஆம்|అవును|হ্যাঁ|हो|होय/;
+
+      const COLOR_PATTERNS = {
+        white: /white|safed|safaid|सफ़ेद|सफेद/,
+        yellow: /yellow|peela|pila|पीली|पीला/,
+        red: /\bred|laal|\blal\b|लाल/,
+        pink: /pink|gulabi|गुलाबी/,
+        blue: /blue|neela|nila|नीली|नीला/,
+        green: /green|hara|hari|हरी|हरा/,
+        orange: /orange|narangi/,
+        brown: /brown|bhura/
+      };
+
+      const COLOR_HEX = {
+        white: "#ffffff",
+        yellow: "#facc15",
+        red: "#e11d48",
+        pink: "#f472b6",
+        blue: "#2563eb",
+        green: "#10b981",
+        orange: "#f97316",
+        brown: "#92400e"
+      };
+
+      const NUMBER_WORDS = {
+        six: 6, chhe: 6, chhah: 6,
+        seven: 7, saat: 7,
+        eight: 8, aath: 8,
+        nine: 9, nau: 9,
+        ten: 10, das: 10
+      };
+
+      let nextMedId = 10;
+
+      function parseMedicineText(rawText) {
+        const text = rawText.toLowerCase();
+        const color = Object.keys(COLOR_PATTERNS).find(k => COLOR_PATTERNS[k].test(text)) || "white";
+        const size = /chhot|chot|small|choti|छोटी|छोटा|sanna|chinna/.test(text)
+          ? "small"
+          : /badi|bada|bari|large|big|बड़ी|बड़ा|doddu|pedda/.test(text)
+          ? "large"
+          : "medium";
+        const form = /capsule|कैप्सूल/.test(text) ? "capsule" : "tablet";
+
+        let hour = null;
+        let minute = 0;
+        const timeMatch = text.match(/(\d{1,2})(?::(\d{2}))?\s*(baje|am|pm|a\.m|p\.m|बजे|o.?clock)?/);
+        if (timeMatch) {
+          hour = parseInt(timeMatch[1], 10);
+          minute = parseInt(timeMatch[2] || "0", 10);
+        } else {
+          const wordHour = Object.keys(NUMBER_WORDS).find(w => new RegExp("\\b" + w + "\\b").test(text));
+          if (wordHour) hour = NUMBER_WORDS[wordHour];
+        }
+
+        if (hour === null) {
+          if (/raat|night|dinner/.test(text)) hour = 21;
+          else if (/shaam|evening/.test(text)) hour = 18;
+          else if (/dopahar|afternoon|lunch/.test(text)) hour = 13;
+          else hour = 9;
+        } else if (hour < 12 && /shaam|evening|raat|night|pm|p\.m|dopahar|afternoon/.test(text)) {
+          hour += 12;
+        }
+
+        const food = /before|pehle|पहले|khali pet|empty/.test(text) ? "before" : "after";
+        const condMatch = text.match(/\b(bp|sugar|thyroid|gas|vitamin|calcium|heart|cholesterol|diabetes)\b/);
+        const label = condMatch
+          ? `${condMatch[1].toUpperCase()} ${form}`
+          : `${color.charAt(0).toUpperCase() + color.slice(1)} ${form}`;
+
+        return {
+          id: ++nextMedId,
+          label,
+          time: `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+          food,
+          color,
+          size,
+          form
+        };
+      }
+
+      /* =========================================================================
+         3. SPEECH & AUDIO UTILITIES (Web Speech API + Web Audio API Chime)
+         ========================================================================= */
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const speech = {
+        supported: !!SpeechRec,
+        speak(text, langObj, voiceObj) {
+          return new Promise(resolve => {
+            if (!window.speechSynthesis) return resolve();
+            try {
+              window.speechSynthesis.cancel();
+              const utter = new SpeechSynthesisUtterance(text);
+              utter.lang = langObj.bcp;
+              const voices = window.speechSynthesis.getVoices().filter(v =>
+                v.lang.replace("_", "-").toLowerCase().startsWith(langObj.bcp.slice(0, 2))
+              );
+              const pattern = voiceObj.f
+                ? /female|woman|zira|heera|veena|swara|kalpana|neerja|google/i
+                : /male|david|hemant|ravi|prabhat|madhur/i;
+              utter.voice = voices.find(v => pattern.test(v.name)) || voices[0] || null;
+              utter.pitch = voiceObj.pitch;
+              utter.rate = voiceObj.rate;
+              utter.onend = utter.onerror = () => resolve();
+              window.speechSynthesis.speak(utter);
+              setTimeout(resolve, 14000);
+            } catch {
+              resolve();
+            }
+          });
+        },
+        listen(bcp, onResult, continuous = false) {
+          if (!SpeechRec) return null;
+          const rec = new SpeechRec();
+          rec.lang = bcp;
+          rec.interimResults = false;
+          rec.maxAlternatives = 1;
+          rec.continuous = continuous;
+          rec.onresult = event => {
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              if (event.results[i].isFinal) {
+                onResult({
+                  text: event.results[i][0].transcript,
+                  conf: event.results[i][0].confidence || 0.85
+                });
+              }
+            }
+          };
+          rec.onerror = () => {};
+          try {
+            rec.start();
+          } catch {
+            return null;
+          }
+          return rec;
+        }
+      };
+
+      // Preload voices in browsers that populate asynchronously
+      if (window.speechSynthesis && window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      }
+
+      let audioCtx = null;
+      function playGentleRingtone() {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          // Pleasant two-tone harmonic chime
+          const notes = [
+            { time: 0.0, freq: 587.33 }, // D5
+            { time: 0.22, freq: 783.99 }, // G5
+            { time: 0.55, freq: 587.33 }, // D5
+            { time: 0.77, freq: 880.00 }  // A5
+          ];
+          notes.forEach(n => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = n.freq;
+            gain.gain.setValueAtTime(0.001, audioCtx.currentTime + n.time);
+            gain.gain.exponentialRampToValueAtTime(0.14, audioCtx.currentTime + n.time + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + n.time + 0.2);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + n.time);
+            osc.stop(audioCtx.currentTime + n.time + 0.22);
+          });
+        } catch {}
+      }
+
+      /* =========================================================================
+         4. APPLICATION STATE
+         ========================================================================= */
+      const state = {
+        tab: "reminder", // 'reminder' | 'setup' | 'log'
+        lang: "hi",
+        voiceId: "f",
+        meds: [
+          { id: 1, label: "BP tablet", time: "07:30", food: "before", color: "pink", size: "medium", form: "tablet" },
+          { id: 2, label: "Sugar tablet", time: "09:00", food: "after", color: "white", size: "small", form: "tablet" }
+        ],
+        logs: [],
+        status: "idle", // 'idle' | 'speaking' | 'listening' | 'calling'
+        stage: "idle",  // 'idle' | 'meal' | 'done' | 'call'
+        promptText: "Press “Start a reminder” below to begin a gentle voice check-in.",
+        heardText: "",
+        countdown: 0,
+        selectedMedId: 2,
+        noiseSim: false,
+        noisyRetryUsed: false,
+        calling: false,
+        ringCount: 0,
+
+        // Setup state
+        quickText: "",
+        parsedPreview: null,
+        holdingMic: false,
+        doctorOpen: false,
+        doctorTranscript: "",
+        doctorRecording: false,
+        editingMedId: null,
+        form: {
+          label: "",
+          time: "09:00",
+          food: "after",
+          color: "white",
+          size: "small",
+          form: "tablet"
+        }
+      };
+
+      // Active timers & recognition handles
+      let listenTimer = null;
+      let ringInterval = null;
+      let activeRec = null;
+      let holdRec = null;
+      let doctorRec = null;
+
+      /* =========================================================================
+         5. HELPER FUNCTIONS
+         ========================================================================= */
+      function formatTime12h(hhmm) {
+        const [h, m] = hhmm.split(":").map(Number);
+        const period = h < 12 ? "AM" : "PM";
+        const hour12 = ((h + 11) % 12) + 1;
+        return `${hour12}:${String(m).padStart(2, "0")} ${period}`;
+      }
+
+      function describePill(med) {
+        return `${med.size} ${med.color} ${med.form}`;
+      }
+
+      function sortMedsByTime(list) {
+        return [...list].sort((a, b) => a.time.localeCompare(b.time));
+      }
+
+      function interpolate(template, vars) {
+        return template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? "");
+      }
+
+      function renderPillGraphic(med, scale = 1) {
+        const base = { small: 22, medium: 30, large: 38 }[med.size] * scale;
+        const hex = COLOR_HEX[med.color] || "#ffffff";
+        const isLight = med.color === "white" || med.color === "yellow";
+        const borderStyle = isLight ? "1.5px solid #94A3B8" : "1.5px solid rgba(15, 23, 42, 0.25)";
+
+        if (med.form === "capsule") {
+          const w = Math.round(base * 1.55);
+          const h = Math.round(base * 0.78);
+          return `
+            <span class="inline-flex items-center justify-center shrink-0" style="width:${Math.round(base * 1.7)}px;height:${Math.round(base * 1.4)}px;">
+              <span style="
+                display:inline-block;
+                width:${w}px;
+                height:${h}px;
+                border-radius:9999px;
+                background: linear-gradient(90deg, ${hex} 50%, #F1F5F9 50%);
+                border: ${borderStyle};
+                box-shadow: inset 0 2px 3px rgba(255,255,255,0.6), 0 2px 5px rgba(15,23,42,0.12);
+                transform: rotate(-28deg);
+              "></span>
+            </span>
+          `;
+        }
+
+        return `
+          <span class="inline-flex items-center justify-center shrink-0" style="width:${Math.round(base * 1.5)}px;height:${Math.round(base * 1.4)}px;">
+            <span style="
+              display:inline-flex;
+              align-items:center;
+              justify-content:center;
+              width:${base}px;
+              height:${base}px;
+              border-radius:50%;
+              background: radial-gradient(circle at 32% 30%, rgba(255,255,255,0.65), transparent 55%), ${hex};
+              border: ${borderStyle};
+              box-shadow: 0 2px 5px rgba(15,23,42,0.12);
+            ">
+              <span style="width:65%;height:1.5px;background:rgba(15,23,42,0.14);border-radius:2px;"></span>
+            </span>
+          </span>
+        `;
+      }
+
+      function renderStatusBadge(status) {
+        const map = {
+          confirmed: {
+            cls: "bg-emerald-50 text-emerald-700 border-emerald-200",
+            dot: "bg-emerald-500",
+            label: "Confirmed"
+          },
+          snoozed: {
+            cls: "bg-amber-50 text-amber-800 border-amber-200",
+            dot: "bg-amber-500",
+            label: "Snoozed · Waiting for meal"
+          },
+          missed: {
+            cls: "bg-rose-50 text-rose-700 border-rose-200",
+            dot: "bg-rose-500",
+            label: "Missed · Caregiver Alerted"
+          },
+          pending: {
+            cls: "bg-slate-100 text-slate-600 border-slate-200",
+            dot: "bg-slate-400",
+            label: "Upcoming"
+          }
+        };
+        const item = map[status] || map.pending;
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-sm font-semibold border ${item.cls}">
+            <span class="w-1.5 h-1.5 rounded-full ${item.dot}"></span>
+            ${item.label}
+          </span>
+        `;
+      }
+
+      /* =========================================================================
+         6. CORE REMINDER & VOICE INTERACTION ENGINE
+         ========================================================================= */
+      function clearListenTimers() {
+        clearInterval(listenTimer);
+        listenTimer = null;
+        try {
+          if (activeRec) activeRec.abort();
+        } catch {}
+        activeRec = null;
+      }
+
+      function stopCallTimers() {
+        clearInterval(ringInterval);
+        ringInterval = null;
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (navigator.vibrate) navigator.vibrate(0);
+        state.calling = false;
+        updateCallOverlay();
+      }
+
+      function addLog(med, status, note) {
+        state.logs.unshift({
+          id: Math.random().toString(36).slice(2),
+          medId: med.id,
+          label: med.label,
+          status,
+          note,
+          at: new Date()
+        });
+      }
+
+      function getCurrentMed() {
+        return state.meds.find(m => m.id === state.selectedMedId) || state.meds[0] || {
+          id: 0, label: "Medicine", time: "09:00", food: "after", color: "white", size: "medium", form: "tablet"
+        };
+      }
+
+      async function speakPrompt(text) {
+        state.status = "speaking";
+        state.promptText = text;
+        render();
+        const langObj = LANGUAGES[state.lang];
+        const voiceObj = VOICES.find(v => v.id === state.voiceId) || VOICES[0];
+        await speech.speak(text, langObj, voiceObj);
+      }
+
+      function startListening() {
+        clearListenTimers();
+        state.status = "listening";
+        state.countdown = 10;
+        render();
+
+        const langObj = LANGUAGES[state.lang];
+        activeRec = speech.listen(langObj.bcp, res => {
+          handleSpokenResponse(res.text, res.conf);
+        });
+
+        listenTimer = setInterval(() => {
+          state.countdown--;
+          const cdEl = document.getElementById("listen-countdown");
+          if (cdEl) cdEl.textContent = `${state.countdown}s`;
+          if (state.countdown <= 0) {
+            clearListenTimers();
+            triggerCallEscalation();
+          }
+        }, 1000);
+      }
+
+      async function startReminderSimulation() {
+        clearListenTimers();
+        stopCallTimers();
+        state.heardText = "";
+        state.noisyRetryUsed = false;
+
+        const med = getCurrentMed();
+        const langObj = LANGUAGES[state.lang];
+
+        if (med.food === "after") {
+          state.stage = "meal";
+          await speakPrompt(interpolate(langObj.s.g, { t: formatTime12h(med.time) }));
+        } else {
+          state.stage = "done";
+          await speakPrompt(interpolate(langObj.s.y, { p: describePill(med) }));
+        }
+
+        if (state.stage !== "idle" && state.stage !== "call") {
+          startListening();
+        }
+      }
+
+      async function handleSpokenResponse(transcript, confidence = 0.9) {
+        const currentStage = state.stage;
+        if (currentStage !== "meal" && currentStage !== "done") return;
+
+        clearListenTimers();
+        state.heardText = transcript;
+        render();
+
+        const lower = transcript.toLowerCase();
+        const intent =
+          currentStage === "done" && REGEX_DONE.test(lower)
+            ? "done"
+            : REGEX_NO.test(lower)
+            ? "no"
+            : REGEX_YES.test(lower)
+            ? "yes"
+            : null;
+
+        const langObj = LANGUAGES[state.lang];
+        const med = getCurrentMed();
+        const pillDesc = describePill(med);
+
+        // Simulated background noise or low confidence check
+        if (confidence < 0.6 || (state.noiseSim && !state.noisyRetryUsed) || !intent) {
+          state.noisyRetryUsed = true;
+          await speakPrompt(currentStage === "meal" ? langObj.s.z : langObj.s.z2);
+          startListening();
+          return;
+        }
+
+        if (currentStage === "meal") {
+          if (intent === "no") {
+            addLog(med, "snoozed", "Waiting for meal · reminder snoozed 15 min");
+            state.stage = "idle";
+            await speakPrompt(langObj.s.n);
+            state.status = "idle";
+            render();
+            return;
+          }
+          state.stage = "done";
+          await speakPrompt(interpolate(langObj.s.y, { p: pillDesc }));
+          startListening();
+          return;
+        }
+
+        // Stage === 'done'
+        if (intent === "no") {
+          await speakPrompt(interpolate(langObj.s.y, { p: pillDesc }));
+          startListening();
+          return;
+        }
+
+        addLog(med, "confirmed", "Dose confirmed via voice check-in");
+        state.stage = "idle";
+        await speakPrompt(langObj.s.d);
+        state.status = "idle";
+        render();
+      }
+
+      function triggerCallEscalation() {
+        clearListenTimers();
+        state.stage = "call";
+        state.status = "calling";
+        state.calling = true;
+        state.ringCount = 0;
+        render();
+
+        const langObj = LANGUAGES[state.lang];
+        const voiceObj = VOICES.find(v => v.id === state.voiceId) || VOICES[0];
+
+        const ringOnce = () => {
+          state.ringCount++;
+          updateCallOverlay();
+          playGentleRingtone();
+          if (navigator.vibrate) navigator.vibrate([350, 200, 350, 200, 350]);
+          speech.speak(langObj.s.w, langObj, voiceObj);
+        };
+
+        ringOnce();
+        ringInterval = setInterval(() => {
+          if (state.ringCount >= 2) {
+            declineOrMissCall();
+          } else {
+            ringOnce();
+          }
+        }, 4600);
+      }
+
+      function declineOrMissCall() {
+        stopCallTimers();
+        const med = getCurrentMed();
+        addLog(med, "missed", "2 call rings unanswered · Caregiver Alert Sent");
+        state.stage = "idle";
+        state.status = "idle";
+        state.promptText = "Unanswered call escalated. A gentle notification has been sent to the caregiver.";
+        render();
+      }
+
+      async function answerCall() {
+        stopCallTimers();
+        const med = getCurrentMed();
+        const langObj = LANGUAGES[state.lang];
+        state.stage = "done";
+        await speakPrompt(interpolate(langObj.s.y, { p: describePill(med) }));
+        startListening();
+      }
+
+      function updateCallOverlay() {
+        const overlay = document.getElementById("call-overlay");
+        if (!overlay) return;
+        if (state.calling) {
+          overlay.classList.remove("hidden");
+          const counterEl = document.getElementById("call-ring-counter");
+          const promptEl = document.getElementById("call-prompt-text");
+          if (counterEl) counterEl.textContent = `Incoming voice call · Ring ${state.ringCount} of 2`;
+          if (promptEl) promptEl.textContent = LANGUAGES[state.lang].s.w;
+        } else {
+          overlay.classList.add("hidden");
+        }
+      }
+
+      /* =========================================================================
+         7. RENDERING VIEWS
+         ========================================================================= */
+      function renderHeader() {
+        const langObj = LANGUAGES[state.lang];
+        return `
+          <header class="flex items-center justify-between gap-3 mb-5">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-tealCare-700 to-tealCare-900 text-white flex items-center justify-center shadow-soft shrink-0">
+                <!-- Elegant lotus/capsule wellness emblem -->
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/>
+                  <path d="m8.5 8.5 7 7"/>
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h1 class="font-display text-2xl font-extrabold tracking-tight text-slate-900">Aroha</h1>
+                  <span class="px-2 py-0.5 rounded-md bg-tealCare-50 text-tealCare-800 border border-tealCare-200/80 text-sm font-semibold">
+                    ${langObj.n}
+                  </span>
+                </div>
+                <p class="text-sm sm:text-sm text-slate-500 font-medium">Simple medicine reminders for everyone</p>
+              </div>
+            </div>
+
+            <div class="hidden sm:flex items-center gap-1.5 text-sm font-medium text-slate-500 bg-white border border-slate-200/80 px-3 py-1.5 rounded-full shadow-soft">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Voice Active
+            </div>
+          </header>
+
+          <!-- Segmented Pill Navigation -->
+          <nav aria-label="Primary Navigation" class="bg-slate-200/70 p-1.5 rounded-2xl grid grid-cols-3 gap-1.5 mb-6">
+            ${[
+              { id: "reminder", label: "Today", icon: `<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>` },
+              { id: "setup", label: "Medicine Plan", icon: `<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>` },
+              { id: "log", label: "Activity", icon: `<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>` }
+            ].map(tab => {
+              const active = state.tab === tab.id;
+              return `
+                <button data-nav="${tab.id}"
+                  class="min-h-[48px] rounded-xl font-display font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all duration-150 ${
+                    active
+                      ? "bg-white text-tealCare-800 shadow-sm"
+                      : "text-slate-600 hover:text-slate-900 hover:bg-white/40"
+                  }">
+                  <svg class="w-4 h-4 sm:w-5 sm:h-5 ${active ? "text-tealCare-700" : "text-slate-500"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    ${tab.icon}
+                  </svg>
+                  <span>${tab.label}</span>
+                </button>
+              `;
+            }).join("")}
+          </nav>
+        `;
+      }
+
+      function renderReminderTab() {
+        const statusConfig = {
+          idle: {
+            bg: "bg-slate-100 text-slate-700 border-slate-200",
+            label: "Ready",
+            sub: "Awaiting schedule",
+            icon: `<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>`,
+            wave: false
+          },
+          speaking: {
+            bg: "bg-tealCare-50 text-tealCare-900 border-tealCare-200 animate-ripple-teal",
+            label: "Aroha is Speaking",
+            sub: "Listen carefully",
+            icon: `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`,
+            wave: true
+          },
+          listening: {
+            bg: "bg-emerald-50 text-emerald-900 border-emerald-200 animate-ripple-emerald",
+            label: "Listening for Your Reply",
+            sub: "Speak naturally",
+            icon: `<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>`,
+            wave: true
+          },
+          calling: {
+            bg: "bg-rose-50 text-rose-900 border-rose-200",
+            label: "Escalating via Phone Call",
+            sub: "Ringing user",
+            icon: `<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>`,
+            wave: false
+          }
+        }[state.status];
+
+        const canSpeak = state.stage === "meal" || state.stage === "done";
+        const isSnoozedIdle = state.logs[0] && state.logs[0].status === "snoozed" && state.status === "idle";
+
+        return `
+          <div class="space-y-4">
+            <!-- Status & Companion Dialogue Card -->
+            <section class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-5 sm:p-6">
+              <div class="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div class="inline-flex items-center gap-3 px-3.5 py-2 rounded-2xl border ${statusConfig.bg}">
+                  <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    ${statusConfig.icon}
+                  </svg>
+                  <div>
+                    <p class="font-display font-bold text-sm leading-tight">${statusConfig.label}</p>
+                    <p class="text-sm opacity-75">${statusConfig.sub}</p>
+                  </div>
+                </div>
+
+                ${statusConfig.wave ? `
+                  <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1 h-6 px-2">
+                      <span class="wave-bar w-1 bg-tealCare-600 rounded-full"></span>
+                      <span class="wave-bar w-1 bg-tealCare-600 rounded-full"></span>
+                      <span class="wave-bar w-1 bg-tealCare-600 rounded-full"></span>
+                      <span class="wave-bar w-1 bg-tealCare-600 rounded-full"></span>
+                    </div>
+                    ${state.status === "listening" ? `<span id="listen-countdown" class="font-display font-bold text-sm px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">${state.countdown}s</span>` : ""}
+                  </div>
+                ` : ""}
+              </div>
+
+              <!-- Spoken Prompt Display -->
+              <div class="pt-5 min-h-[124px] flex flex-col justify-between">
+                <p class="font-display text-xl sm:text-2xl font-bold text-slate-900 leading-relaxed">
+                  ${state.promptText}
+                </p>
+
+                ${state.heardText ? `
+                  <div class="mt-4 self-end max-w-[88%] bg-tealCare-50 border border-tealCare-200/80 text-tealCare-950 rounded-2xl rounded-br-sm px-4 py-2.5">
+                    <p class="text-sm font-semibold uppercase tracking-wider text-tealCare-700 mb-0.5">You said</p>
+                    <p class="text-base font-semibold">“${state.heardText}”</p>
+                  </div>
+                ` : ""}
+              </div>
+            </section>
+
+            <!-- Active Medicine Selector -->
+            <section class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-5">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="font-display font-bold text-sm uppercase tracking-wider text-slate-500">Choose a medicine</h2>
+                <span class="text-sm text-slate-400 font-medium">${state.meds.length} scheduled</span>
+              </div>
+
+              ${state.meds.length ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${state.meds.map(med => {
+                    const selected = state.selectedMedId === med.id;
+                    return `
+                      <button data-select-med="${med.id}"
+                        class="text-left p-3 rounded-2xl border transition-all flex items-center gap-3 min-h-[64px] ${
+                          selected
+                            ? "bg-tealCare-50/80 border-tealCare-600 ring-2 ring-tealCare-600/20"
+                            : "bg-slate-50/60 border-slate-200 hover:bg-white hover:border-slate-300"
+                        }">
+                        ${renderPillGraphic(med, 0.95)}
+                        <div class="min-w-0 flex-1">
+                          <p class="font-display font-bold text-base text-slate-900 truncate">${med.label}</p>
+                          <p class="text-sm font-medium text-slate-500">
+                            ${formatTime12h(med.time)} · ${med.food === "after" ? "After meal" : "Before meal"}
+                          </p>
+                        </div>
+                        ${selected ? `
+                          <span class="w-5 h-5 rounded-full bg-tealCare-700 text-white flex items-center justify-center shrink-0">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                          </span>
+                        ` : ""}
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+              ` : `
+                <p class="text-sm text-slate-500 py-2">No medicines added yet. Open the medicine plan to add a schedule.</p>
+              `}
+            </section>
+
+            <!-- Primary Actions -->
+            <div class="grid grid-cols-1 gap-3">
+              <button id="btn-simulate-reminder"
+                class="w-full min-h-[64px] px-6 rounded-2xl bg-gradient-to-r from-tealCare-700 to-tealCare-800 hover:from-tealCare-800 hover:to-tealCare-900 text-white font-display font-bold text-lg shadow-elevated flex items-center justify-center gap-3 active:scale-[0.99] transition">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+                </svg>
+                <span>Start a reminder</span>
+              </button>
+
+              <button id="btn-tap-speak" ${canSpeak ? "" : "disabled"}
+                class="w-full min-h-[84px] px-6 rounded-3xl font-display font-bold text-lg flex flex-col items-center justify-center gap-1 transition shadow-soft ${
+                  canSpeak
+                    ? "bg-emerald-600 hover:bg-emerald-700 text-white active:scale-[0.99] cursor-pointer"
+                    : "bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed"
+                }">
+                <div class="flex items-center gap-2.5">
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
+                  </svg>
+                  <span>Say your reply</span>
+                </div>
+                <span class="text-sm font-medium opacity-85">${canSpeak ? "Tap and speak when the reminder starts" : "Start a reminder first"}</span>
+              </button>
+            </div>
+
+            ${isSnoozedIdle ? `
+              <button id="btn-fast-forward"
+                class="w-full min-h-[56px] px-5 rounded-2xl bg-amber-100 hover:bg-amber-200/80 border border-amber-300 text-amber-950 font-display font-bold text-base flex items-center justify-center gap-2.5 transition active:scale-[0.99]">
+                <svg class="w-5 h-5 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/>
+                </svg>
+                <span>Fast-Forward 15 Min & Remind Again</span>
+              </button>
+            ` : ""}
+
+            <!-- Quick Simulation & Testing Controls Drawer -->
+            <section class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-5 space-y-3.5">
+              <div class="flex items-center justify-between">
+                <h3 class="font-display font-bold text-sm uppercase tracking-wider text-slate-500">Demo controls</h3>
+                <span class="text-sm text-slate-400">For this demo</span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <button data-sim-reply="Haan, kha liya"
+                  class="min-h-[48px] px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-semibold text-sm transition active:scale-95">
+                  “Haan / Yes”
+                </button>
+                <button data-sim-reply="Abhi nahi"
+                  class="min-h-[48px] px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-semibold text-sm transition active:scale-95">
+                  “Abhi nahi”
+                </button>
+                <button data-sim-reply="Done, le liya"
+                  class="min-h-[48px] px-3 rounded-xl bg-tealCare-50 hover:bg-tealCare-100 border border-tealCare-200 text-tealCare-900 font-semibold text-sm transition active:scale-95">
+                  “Done”
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <button id="btn-toggle-noise"
+                  class="min-h-[50px] px-4 rounded-xl border font-semibold text-sm flex items-center justify-center gap-2 transition ${
+                    state.noiseSim
+                      ? "bg-amber-50 border-amber-300 text-amber-900"
+                      : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                  }">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
+                  </svg>
+                  <span>Background Noise: <strong>${state.noiseSim ? "ON" : "OFF"}</strong></span>
+                </button>
+
+                <button id="btn-sim-no-response"
+                  class="min-h-[50px] px-4 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                  </svg>
+                  <span>Show missed reminder</span>
+                </button>
+              </div>
+            </section>
+          </div>
+        `;
+      }
+
+      function renderSetupTab() {
+        const langObj = LANGUAGES[state.lang];
+        return `
+          <div class="space-y-5">
+            <!-- 1. Language & Voice -->
+            <section class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-5 sm:p-6">
+              <div class="mb-4">
+                <span class="text-sm font-bold uppercase tracking-wider text-tealCare-700">Step 1</span>
+                <h2 class="font-display text-xl font-bold text-slate-900">Choose language and voice</h2>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                ${Object.entries(LANGUAGES).map(([code, item]) => {
+                  const active = state.lang === code;
+                  return `
+                    <button data-lang="${code}"
+                      class="min-h-[58px] p-2.5 rounded-2xl border text-center transition flex flex-col items-center justify-center ${
+                        active
+                          ? "bg-tealCare-50 border-tealCare-600 text-tealCare-950 ring-2 ring-tealCare-600/20 font-bold"
+                          : "bg-slate-50/70 border-slate-200 text-slate-700 hover:bg-white"
+                      }">
+                      <span class="text-base font-bold leading-snug">${item.n}</span>
+                      <span class="text-[11px] font-medium text-slate-500">${item.e}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4">
+                ${VOICES.map(v => {
+                  const active = state.voiceId === v.id;
+                  return `
+                    <button data-voice="${v.id}"
+                      class="p-3.5 rounded-2xl border text-left transition flex items-center justify-between ${
+                        active
+                          ? "bg-tealCare-50 border-tealCare-600 ring-2 ring-tealCare-600/20"
+                          : "bg-slate-50/70 border-slate-200 hover:bg-white"
+                      }">
+                      <div>
+                        <p class="font-display font-bold text-sm text-slate-900">${v.name}</p>
+                        <p class="text-sm text-slate-500 mt-0.5">${v.desc}</p>
+                      </div>
+                      <span class="w-4 h-4 rounded-full border flex items-center justify-center ${active ? "border-tealCare-700 bg-tealCare-700" : "border-slate-300"}">
+                        ${active ? `<span class="w-1.5 h-1.5 rounded-full bg-white"></span>` : ""}
+                      </span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+
+              <button id="btn-test-voice"
+                class="w-full min-h-[50px] mt-4 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-display font-bold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99]">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+                <span>Preview Voice Greeting (${langObj.e})</span>
+              </button>
+
+              ${!speech.supported ? `
+                <p class="mt-3 text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                  Note: Your browser does not support live microphone recognition. Use Chrome or Edge for voice input; all simulation & voice synthesis features work normally.
+                </p>
+              ` : ""}
+            </section>
+
+            <!-- 2. Add medicines -->
+            <section class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-5 sm:p-6 space-y-5">
+              <div>
+                <span class="text-sm font-bold uppercase tracking-wider text-tealCare-700">Step 2</span>
+                <h2 class="font-display text-xl font-bold text-slate-900">Add medicines</h2>
+                <p class="text-sm text-slate-500 mt-0.5">Speak naturally in Hindi, English, or your regional language</p>
+              </div>
+
+              <!-- Hold-to-speak pad -->
+              <div>
+                <button id="btn-hold-mic"
+                  class="w-full h-28 rounded-3xl font-display font-bold text-lg flex flex-col items-center justify-center gap-1.5 select-none transition shadow-soft ${
+                    state.holdingMic
+                      ? "bg-emerald-600 text-white animate-ripple-emerald"
+                      : "bg-tealCare-50 hover:bg-tealCare-100/80 border-2 border-dashed border-tealCare-600/50 text-tealCare-900"
+                  }">
+                  <svg class="w-8 h-8 ${state.holdingMic ? "text-white" : "text-tealCare-700"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
+                  </svg>
+                  <span>${state.holdingMic ? "Listening… Release to Add" : "Hold & Speak Medicine Details"}</span>
+                  <span class="text-sm font-normal opacity-75">e.g. “Subah nashte ke baad chhoti safed goli 9 baje”</span>
+                </button>
+
+                <div class="flex gap-2 mt-3">
+                  <input id="input-quick-parse" type="text" value="${state.quickText.replace(/"/g, "&quot;")}"
+                    placeholder="Or type: BP pink tablet 8 am before breakfast"
+                    class="flex-1 min-h-[48px] bg-slate-50 border border-slate-300 focus:border-tealCare-600 focus:bg-white focus:outline-none rounded-xl px-3.5 text-sm text-slate-900" />
+                  <button id="btn-quick-parse"
+                    class="min-h-[48px] px-5 rounded-xl bg-tealCare-700 hover:bg-tealCare-800 text-white font-display font-bold text-sm transition active:scale-95">
+                    Parse
+                  </button>
+                </div>
+
+                ${state.parsedPreview ? `
+                  <div class="mt-3 p-3.5 rounded-2xl bg-tealCare-50/70 border border-tealCare-200">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-sm font-bold uppercase tracking-wider text-tealCare-800">Added from Voice / Text</span>
+                      ${renderPillGraphic(state.parsedPreview, 0.8)}
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 text-sm font-semibold text-slate-700">
+                      <span class="bg-white border border-slate-200 rounded-lg px-2.5 py-1">Name: ${state.parsedPreview.label}</span>
+                      <span class="bg-white border border-slate-200 rounded-lg px-2.5 py-1">Time: ${formatTime12h(state.parsedPreview.time)}</span>
+                      <span class="bg-white border border-slate-200 rounded-lg px-2.5 py-1">${state.parsedPreview.food === "after" ? "After meal" : "Before meal"}</span>
+                      <span class="bg-white border border-slate-200 rounded-lg px-2.5 py-1 capitalize">${state.parsedPreview.size} ${state.parsedPreview.color}</span>
+                    </div>
+                  </div>
+                ` : ""}
+              </div>
+
+              <!-- Collapsible Doctor Quick-Dictation Mode -->
+              <div class="pt-3 border-t border-slate-100">
+                <button id="btn-toggle-doctor"
+                  class="w-full min-h-[50px] px-4 rounded-2xl bg-slate-100 hover:bg-slate-200/70 text-slate-800 font-display font-bold text-sm flex items-center justify-between transition">
+                  <span class="flex items-center gap-2.5">
+                    <svg class="w-5 h-5 text-tealCare-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>
+                    </svg>
+                    <span>Doctor Quick-Dictation Mode</span>
+                  </span>
+                  <span class="text-sm font-semibold text-tealCare-700">${state.doctorOpen ? "Hide" : "Open"}</span>
+                </button>
+
+                ${state.doctorOpen ? `
+                  <div class="mt-3 p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                    <p class="text-sm text-slate-600 font-medium">
+                      Clinician mode: Dictate or paste multiple prescriptions separated by periods or new lines.
+                    </p>
+                    <button id="btn-doctor-rec"
+                      class="w-full min-h-[46px] px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition ${
+                        state.doctorRecording
+                          ? "bg-rose-600 text-white"
+                          : "bg-slate-900 hover:bg-slate-800 text-white"
+                      }">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                      <span>${state.doctorRecording ? "Stop Dictation" : "Start Continuous Dictation"}</span>
+                    </button>
+                    <textarea id="input-doctor-text" rows="3" placeholder="Dictated prescription summary appears here..."
+                      class="w-full bg-white border border-slate-300 focus:border-tealCare-600 focus:outline-none rounded-xl p-3 text-sm text-slate-900">${state.doctorTranscript}</textarea>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button id="btn-doctor-sample"
+                        class="min-h-[44px] px-3 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-semibold text-sm transition">
+                        Fill Sample Dictation
+                      </button>
+                      <button id="btn-doctor-extract"
+                        class="min-h-[44px] px-3 rounded-xl bg-tealCare-700 hover:bg-tealCare-800 text-white font-bold text-sm transition">
+                        Extract All Medicines
+                      </button>
+                    </div>
+                  </div>
+                ` : ""}
+              </div>
+
+              <!-- Structured Manual Add / Edit Form -->
+              <div class="pt-3 border-t border-slate-100 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-display font-bold text-sm text-slate-800 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-tealCare-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                    <span>${state.editingMedId ? "Edit Medicine" : "Manual Entry / Edit"}</span>
+                  </h3>
+                  ${state.editingMedId ? `<button id="btn-cancel-edit" class="text-sm font-semibold text-slate-500 hover:text-slate-800">Cancel edit</button>` : ""}
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="col-span-2">
+                    <label class="block text-sm font-semibold text-slate-500 mb-1">Medicine Name</label>
+                    <input id="form-label" type="text" placeholder="e.g., Morning BP Tablet" value="${state.form.label.replace(/"/g, "&quot;")}"
+                      class="w-full min-h-[46px] bg-slate-50 border border-slate-300 focus:border-tealCare-600 focus:bg-white focus:outline-none rounded-xl px-3.5 text-sm font-medium" />
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-500 mb-1">Schedule Time</label>
+                    <input id="form-time" type="time" value="${state.form.time}"
+                      class="w-full min-h-[46px] bg-slate-50 border border-slate-300 focus:border-tealCare-600 focus:bg-white focus:outline-none rounded-xl px-3.5 text-sm font-medium" />
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-500 mb-1">Meal Timing</label>
+                    <select id="form-food" class="w-full min-h-[46px] bg-slate-50 border border-slate-300 focus:border-tealCare-600 focus:bg-white focus:outline-none rounded-xl px-3 text-sm font-medium">
+                      <option value="before" ${state.form.food === "before" ? "selected" : ""}>Before meal</option>
+                      <option value="after" ${state.form.food === "after" ? "selected" : ""}>After meal</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-500 mb-1">Pill Colour</label>
+                    <select id="form-color" class="w-full min-h-[46px] bg-slate-50 border border-slate-300 focus:border-tealCare-600 focus:bg-white focus:outline-none rounded-xl px-3 text-sm font-medium capitalize">
+                      ${Object.keys(COLOR_HEX).map(c => `<option value="${c}" ${state.form.color === c ? "selected" : ""}>${c}</option>`).join("")}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-500 mb-1">Pill Size</label>
+                    <select id="form-size" class="w-full min-h-[46px] bg-slate-50 border border-slate-300 focus:border-tealCare-600 focus:bg-white focus:outline-none rounded-xl px-3 text-sm font-medium capitalize">
+                      ${["small", "medium", "large"].map(s => `<option value="${s}" ${state.form.size === s ? "selected" : ""}>${s}</option>`).join("")}
+                    </select>
+                  </div>
+
+                  <div class="col-span-2">
+                    <label class="block text-sm font-semibold text-slate-500 mb-1">Form</label>
+                    <select id="form-type" class="w-full min-h-[46px] bg-slate-50 border border-slate-300 focus:border-tealCare-600 focus:bg-white focus:outline-none rounded-xl px-3 text-sm font-medium capitalize">
+                      <option value="tablet" ${state.form.form === "tablet" ? "selected" : ""}>Tablet</option>
+                      <option value="capsule" ${state.form.form === "capsule" ? "selected" : ""}>Capsule</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button id="btn-save-med"
+                  class="w-full min-h-[52px] mt-2 rounded-2xl bg-tealCare-700 hover:bg-tealCare-800 text-white font-display font-bold text-base flex items-center justify-center gap-2 shadow-soft transition active:scale-[0.99]">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+                  <span>${state.editingMedId ? "Save Changes" : "Add to Schedule"}</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- 3. Configured Medicine Schedule -->
+            <section class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-5 sm:p-6">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <span class="text-sm font-bold uppercase tracking-wider text-tealCare-700">Step 3</span>
+                  <h2 class="font-display text-xl font-bold text-slate-900">Daily Medicine Schedule</h2>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-sm font-bold">${state.meds.length} items</span>
+              </div>
+
+              ${state.meds.length ? `
+                <div class="divide-y divide-slate-100">
+                  ${state.meds.map(med => `
+                    <div class="py-3.5 first:pt-1 last:pb-1 flex items-center gap-3.5">
+                      ${renderPillGraphic(med, 1)}
+                      <div class="flex-1 min-w-0">
+                        <p class="font-display font-bold text-base text-slate-900 truncate">${med.label}</p>
+                        <p class="text-sm sm:text-sm text-slate-500 font-medium">
+                          <span class="text-slate-700 font-semibold">${formatTime12h(med.time)}</span> · ${med.food === "after" ? "After meal" : "Before meal"} · <span class="capitalize">${describePill(med)}</span>
+                        </p>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button data-edit-med="${med.id}" aria-label="Edit ${med.label}"
+                          class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
+                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+                        </button>
+                        <button data-del-med="${med.id}" aria-label="Delete ${med.label}"
+                          class="w-10 h-10 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center transition">
+                          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                        </button>
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>
+              ` : `
+                <p class="text-sm text-slate-500 py-4 text-center">No medicines configured yet.</p>
+              `}
+            </section>
+          </div>
+        `;
+      }
+
+      function renderCaregiverTab() {
+        const getLatestStatus = medId => {
+          const found = state.logs.find(l => l.medId === medId);
+          return found ? found.status : "pending";
+        };
+
+        return `
+          <div class="space-y-5">
+            <!-- Reassuring Pharmacy Refill Safety Notice -->
+            <div class="bg-amber-50/90 border border-amber-200/90 rounded-2xl p-4 flex items-start gap-3.5 shadow-soft">
+              <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>
+                </svg>
+              </div>
+              <div>
+                <p class="font-display font-bold text-sm text-amber-950">Medicine safety note</p>
+                <p class="text-sm sm:text-sm text-amber-900/90 mt-0.5 leading-relaxed">
+                  Pill colour or shape can occasionally change after a pharmacy refill due to generic brand substitution. Always verify the medicine name printed on the blister strip, not just the visual colour.
+                </p>
+              </div>
+            </div>
+
+            <!-- Today's Doses Overview -->
+            <section class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-5 sm:p-6">
+              <h2 class="font-display text-xl font-bold text-slate-900 mb-4">Today’s Medicine status</h2>
+              <div class="space-y-3">
+                ${state.meds.map(med => {
+                  const st = getLatestStatus(med.id);
+                  return `
+                    <div class="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 flex items-center gap-3.5">
+                      ${renderPillGraphic(med, 1)}
+                      <div class="flex-1 min-w-0">
+                        <p class="font-display font-bold text-base text-slate-900 truncate">${med.label}</p>
+                        <p class="text-sm text-slate-500 font-medium mb-1.5">
+                          ${formatTime12h(med.time)} · ${med.food === "after" ? "After meal" : "Before meal"}
+                        </p>
+                        ${renderStatusBadge(st)}
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </section>
+
+            <!-- Activity Timeline -->
+            <section class="bg-white rounded-3xl border border-slate-200/90 shadow-soft p-5 sm:p-6">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-display text-xl font-bold text-slate-900">Recent activity</h2>
+                <span class="text-sm font-semibold text-slate-400">${state.logs.length} events</span>
+              </div>
+
+              ${state.logs.length ? `
+                <div class="relative pl-6 border-l-2 border-slate-200 space-y-5 ml-2">
+                  ${state.logs.map(entry => {
+                    const dotColor = {
+                      confirmed: "bg-emerald-500 ring-emerald-100",
+                      snoozed: "bg-amber-500 ring-amber-100",
+                      missed: "bg-rose-500 ring-rose-100"
+                    }[entry.status] || "bg-slate-400 ring-slate-100";
+
+                    return `
+                      <div class="relative">
+                        <span class="absolute -left-[31px] top-1 w-3.5 h-3.5 rounded-full ${dotColor} ring-4"></span>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                          <p class="font-display font-bold text-sm text-slate-900">${entry.label}</p>
+                          <span class="inline-flex items-center gap-1 text-sm font-medium text-slate-400">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            ${entry.at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                          ${renderStatusBadge(entry.status)}
+                          <span class="text-sm text-slate-600 font-medium">${entry.note}</span>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              ` : `
+                <div class="text-center py-8 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-200">
+                  <p class="text-sm font-semibold text-slate-600">No activity recorded yet</p>
+                  <p class="text-sm text-slate-400 mt-1">Start a reminder to see activity here.</p>
+                </div>
+              `}
+            </section>
+          </div>
+        `;
+      }
+
+      /* =========================================================================
+         8. MAIN RENDER & EVENT BINDING
+         ========================================================================= */
+      function render() {
+        const root = document.getElementById("app");
+        let bodyHtml = "";
+        if (state.tab === "reminder") bodyHtml = renderReminderTab();
+        else if (state.tab === "setup") bodyHtml = renderSetupTab();
+        else bodyHtml = renderCaregiverTab();
+
+        root.innerHTML = renderHeader() + bodyHtml;
+        bindEvents();
+        updateCallOverlay();
+      }
+
+      function bindEvents() {
+        // Navigation tabs
+        document.querySelectorAll("[data-nav]").forEach(btn => {
+          btn.onclick = () => {
+            state.tab = btn.getAttribute("data-nav");
+            render();
+          };
+        });
+
+        // Reminder Tab Events
+        document.querySelectorAll("[data-select-med]").forEach(btn => {
+          btn.onclick = () => {
+            state.selectedMedId = Number(btn.getAttribute("data-select-med"));
+            render();
+          };
+        });
+
+        const btnSim = document.getElementById("btn-simulate-reminder");
+        if (btnSim) btnSim.onclick = startReminderSimulation;
+
+        const btnSpeak = document.getElementById("btn-tap-speak");
+        if (btnSpeak) btnSpeak.onclick = startListening;
+
+        const btnFastForward = document.getElementById("btn-fast-forward");
+        if (btnFastForward) btnFastForward.onclick = startReminderSimulation;
+
+        document.querySelectorAll("[data-sim-reply]").forEach(btn => {
+          btn.onclick = () => {
+            const reply = btn.getAttribute("data-sim-reply");
+            handleSpokenResponse(reply, 0.95);
+          };
+        });
+
+        const btnNoise = document.getElementById("btn-toggle-noise");
+        if (btnNoise) {
+          btnNoise.onclick = () => {
+            state.noiseSim = !state.noiseSim;
+            render();
+          };
+        }
+
+        const btnNoResp = document.getElementById("btn-sim-no-response");
+        if (btnNoResp) btnNoResp.onclick = triggerCallEscalation;
+
+        // Setup Tab Events
+        document.querySelectorAll("[data-lang]").forEach(btn => {
+          btn.onclick = () => {
+            state.lang = btn.getAttribute("data-lang");
+            render();
+          };
+        });
+
+        document.querySelectorAll("[data-voice]").forEach(btn => {
+          btn.onclick = () => {
+            state.voiceId = btn.getAttribute("data-voice");
+            render();
+          };
+        });
+
+        const btnTestVoice = document.getElementById("btn-test-voice");
+        if (btnTestVoice) {
+          btnTestVoice.onclick = () => {
+            const langObj = LANGUAGES[state.lang];
+            const voiceObj = VOICES.find(v => v.id === state.voiceId) || VOICES[0];
+            speech.speak(interpolate(langObj.s.g, { t: "9:00 AM" }), langObj, voiceObj);
+          };
+        }
+
+        // Hold-to-speak mic
+        const btnHoldMic = document.getElementById("btn-hold-mic");
+        if (btnHoldMic) {
+          const startHold = () => {
+            if (!speech.supported) return;
+            state.holdingMic = true;
+            render();
+            holdRec = speech.listen(LANGUAGES[state.lang].bcp, res => {
+              state.quickText = res.text;
+              const parsed = parseMedicineText(res.text);
+              state.parsedPreview = parsed;
+              state.meds = sortMedsByTime([...state.meds, parsed]);
+              state.selectedMedId = parsed.id;
+              render();
+            });
+          };
+          const stopHold = () => {
+            if (!state.holdingMic) return;
+            try { if (holdRec) holdRec.stop(); } catch {}
+            state.holdingMic = false;
+            render();
+          };
+          btnHoldMic.onpointerdown = startHold;
+          btnHoldMic.onpointerup = stopHold;
+          btnHoldMic.onpointerleave = stopHold;
+        }
+
+        const inputQuick = document.getElementById("input-quick-parse");
+        if (inputQuick) {
+          inputQuick.oninput = e => { state.quickText = e.target.value; };
+          inputQuick.onkeydown = e => {
+            if (e.key === "Enter" && state.quickText.trim()) {
+              const parsed = parseMedicineText(state.quickText);
+              state.parsedPreview = parsed;
+              state.meds = sortMedsByTime([...state.meds, parsed]);
+              state.selectedMedId = parsed.id;
+              render();
+            }
+          };
+        }
+
+        const btnQuickParse = document.getElementById("btn-quick-parse");
+        if (btnQuickParse) {
+          btnQuickParse.onclick = () => {
+            if (!state.quickText.trim()) return;
+            const parsed = parseMedicineText(state.quickText);
+            state.parsedPreview = parsed;
+            state.meds = sortMedsByTime([...state.meds, parsed]);
+            state.selectedMedId = parsed.id;
+            render();
+          };
+        }
+
+        // Doctor Quick-Dictation
+        const btnToggleDoctor = document.getElementById("btn-toggle-doctor");
+        if (btnToggleDoctor) {
+          btnToggleDoctor.onclick = () => {
+            state.doctorOpen = !state.doctorOpen;
+            render();
+          };
+        }
+
+        const btnDoctorRec = document.getElementById("btn-doctor-rec");
+        if (btnDoctorRec) {
+          btnDoctorRec.onclick = () => {
+            if (state.doctorRecording) {
+              try { if (doctorRec) doctorRec.stop(); } catch {}
+              state.doctorRecording = false;
+              render();
+              return;
+            }
+            if (!speech.supported) return;
+            state.doctorRecording = true;
+            render();
+            doctorRec = speech.listen("en-IN", res => {
+              state.doctorTranscript = (state.doctorTranscript + " " + res.text + ".").trim();
+              const ta = document.getElementById("input-doctor-text");
+              if (ta) ta.value = state.doctorTranscript;
+            }, true);
+          };
+        }
+
+        const inputDoctorText = document.getElementById("input-doctor-text");
+        if (inputDoctorText) {
+          inputDoctorText.oninput = e => { state.doctorTranscript = e.target.value; };
+        }
+
+        const btnDoctorSample = document.getElementById("btn-doctor-sample");
+        if (btnDoctorSample) {
+          btnDoctorSample.onclick = () => {
+            state.doctorTranscript = "BP tablet pink small at 8 am before breakfast. Thyroid tablet white small at 7 am before breakfast. Yellow capsule at 9 pm after dinner.";
+            render();
+          };
+        }
+
+        const btnDoctorExtract = document.getElementById("btn-doctor-extract");
+        if (btnDoctorExtract) {
+          btnDoctorExtract.onclick = () => {
+            const items = state.doctorTranscript
+              .split(/[.;\n]|\bthen\b|\bnext\b/)
+              .filter(s => s.trim().length > 8)
+              .map(parseMedicineText);
+            if (items.length) {
+              state.meds = sortMedsByTime([...state.meds, ...items]);
+              state.parsedPreview = null;
+              state.doctorTranscript = "";
+              render();
+            }
+          };
+        }
+
+        // Manual Form inputs
+        const bindFormField = (id, key) => {
+          const el = document.getElementById(id);
+          if (el) el.onchange = e => { state.form[key] = e.target.value; };
+          if (el && el.tagName === "INPUT") el.oninput = e => { state.form[key] = e.target.value; };
+        };
+        bindFormField("form-label", "label");
+        bindFormField("form-time", "time");
+        bindFormField("form-food", "food");
+        bindFormField("form-color", "color");
+        bindFormField("form-size", "size");
+        bindFormField("form-type", "form");
+
+        const btnCancelEdit = document.getElementById("btn-cancel-edit");
+        if (btnCancelEdit) {
+          btnCancelEdit.onclick = () => {
+            state.editingMedId = null;
+            state.form = { label: "", time: "09:00", food: "after", color: "white", size: "small", form: "tablet" };
+            render();
+          };
+        }
+
+        const btnSaveMed = document.getElementById("btn-save-med");
+        if (btnSaveMed) {
+          btnSaveMed.onclick = () => {
+            if (!state.form.label.trim()) return;
+            if (state.editingMedId) {
+              state.meds = sortMedsByTime(
+                state.meds.map(m => (m.id === state.editingMedId ? { ...state.form, id: state.editingMedId } : m))
+              );
+            } else {
+              const newMed = { ...state.form, id: ++nextMedId };
+              state.meds = sortMedsByTime([...state.meds, newMed]);
+              state.selectedMedId = newMed.id;
+            }
+            state.editingMedId = null;
+            state.form = { label: "", time: "09:00", food: "after", color: "white", size: "small", form: "tablet" };
+            render();
+          };
+        }
+
+        // Schedule list edit/delete
+        document.querySelectorAll("[data-edit-med]").forEach(btn => {
+          btn.onclick = () => {
+            const id = Number(btn.getAttribute("data-edit-med"));
+            const med = state.meds.find(m => m.id === id);
+            if (med) {
+              state.editingMedId = id;
+              state.form = { ...med };
+              render();
+            }
+          };
+        });
+
+        document.querySelectorAll("[data-del-med]").forEach(btn => {
+          btn.onclick = () => {
+            const id = Number(btn.getAttribute("data-del-med"));
+            state.meds = state.meds.filter(m => m.id !== id);
+            if (state.selectedMedId === id && state.meds.length) {
+              state.selectedMedId = state.meds[0].id;
+            }
+            render();
+          };
+        });
+      }
+
+      // Call overlay static button bindings
+      document.getElementById("btn-call-decline").onclick = declineOrMissCall;
+      document.getElementById("btn-call-answer").onclick = answerCall;
+
+      // Initial render
+      window.addEventListener("DOMContentLoaded", render);
+      render();
+    })();
+  </script>
+</body>
+</html>
+
